@@ -1,0 +1,22 @@
+{
+  "info": {
+    "name": "Hospital Multi-Portal API",
+    "_postman_id": "4da9cc4e-3218-4bd9-a1ef-f5c00ef93485",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "item": [
+    {
+      "name": "Staff Login",
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": {
+          "raw": "{{baseUrl}}/auth/login/staff",
+          "host": ["{{baseUrl}}"],
+          "path": ["auth", "login", "staff"]
+        }
+      }
+    }
+  ]
+}
+

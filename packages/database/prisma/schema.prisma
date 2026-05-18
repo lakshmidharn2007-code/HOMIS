@@ -1,0 +1,725 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Role {
+  PATIENT
+  NURSE
+  DOCTOR
+  PHARMACIST
+  RECEPTIONIST
+  SUPER_ADMIN
+}
+
+enum AccountType {
+  PATIENT
+  STAFF
+}
+
+enum Gender {
+  MALE
+  FEMALE
+  OTHER
+}
+
+enum AppointmentType {
+  OUTPATIENT
+  FOLLOW_UP
+  INPATIENT
+  EMERGENCY
+}
+
+enum AppointmentStatus {
+  SCHEDULED
+  CONFIRMED
+  CHECKED_IN
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+  NO_SHOW
+}
+
+enum ConsultationStatus {
+  OPEN
+  COMPLETED
+  REVIEW_PENDING
+}
+
+enum TestOrderType {
+  LAB
+  SCAN
+}
+
+enum TestOrderStatus {
+  ORDERED
+  SAMPLE_COLLECTED
+  IN_PROGRESS
+  RESULT_READY
+  REVIEWED
+  CANCELLED
+}
+
+enum PrescriptionStatus {
+  DRAFT
+  ISSUED
+  PARTIALLY_FULFILLED
+  FULFILLED
+  CANCELLED
+}
+
+enum DosageForm {
+  TABLET
+  CAPSULE
+  SYRUP
+  INJECTION
+  OINTMENT
+  DROPS
+  INHALER
+  OTHER
+}
+
+enum MedicationOrderStatus {
+  PENDING
+  READY_FOR_PAYMENT
+  PAID
+  DISPENSED
+  CANCELLED
+}
+
+enum PaymentStatus {
+  PENDING
+  CREATED
+  AUTHORIZED
+  CAPTURED
+  FAILED
+  REFUNDED
+  CANCELLED
+}
+
+enum PaymentProvider {
+  RAZORPAY
+  STRIPE
+}
+
+enum RoomAllotmentStatus {
+  ALLOTTED
+  OCCUPIED
+  DISCHARGED
+  CLOSED
+}
+
+enum AuditAction {
+  CREATE
+  UPDATE
+  DELETE
+  STATUS_CHANGE
+  LOGIN
+  LOGOUT
+  PASSWORD_RESET
+  PAYMENT_EVENT
+}
+
+enum NotificationChannel {
+  SMS
+  EMAIL
+  WHATSAPP
+}
+
+enum NotificationStatus {
+  QUEUED
+  SENT
+  FAILED
+}
+
+enum FileType {
+  SCAN
+  LAB_REPORT
+  PRESCRIPTION
+  DISCHARGE_SUMMARY
+  OTHER
+}
+
+model UserAccount {
+  id                   String               @id @default(uuid())
+  role                 Role
+  accountType          AccountType
+  email                String?              @unique
+  patientLoginId       String?              @unique
+  passwordHash         String
+  passwordChangedAt    DateTime?
+  totpSecretEncrypted  String?
+  totpEnabled          Boolean              @default(false)
+  isActive             Boolean              @default(true)
+  lastLoginAt          DateTime?
+  permissionsVersion   Int                  @default(1)
+  createdAt            DateTime             @default(now())
+  updatedAt            DateTime             @updatedAt
+  deletedAt            DateTime?
+  patient              Patient?
+  doctor               Doctor?
+  nurse                Nurse?
+  pharmacist           Pharmacist?
+  receptionist         Receptionist?
+  sessions             Session[]
+  refreshTokens        RefreshToken[]
+  passwordResetTokens  PasswordResetToken[]
+  auditLogs            AuditLog[]
+  notificationLogs     NotificationLog[]
+}
+
+model Session {
+  id               String      @id @default(uuid())
+  userAccountId    String
+  refreshTokenHash String
+  userAgent        String?
+  ipAddress        String?
+  expiresAt        DateTime
+  revokedAt        DateTime?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  userAccount      UserAccount @relation(fields: [userAccountId], references: [id])
+
+  @@index([userAccountId, expiresAt])
+}
+
+model RefreshToken {
+  id            String      @id @default(uuid())
+  userAccountId String
+  sessionId     String
+  tokenHash     String
+  expiresAt     DateTime
+  revokedAt     DateTime?
+  createdAt     DateTime    @default(now())
+  userAccount   UserAccount @relation(fields: [userAccountId], references: [id])
+
+  @@index([userAccountId, sessionId])
+}
+
+model PasswordResetToken {
+  id            String      @id @default(uuid())
+  userAccountId String
+  tokenHash     String
+  expiresAt     DateTime
+  usedAt        DateTime?
+  createdAt     DateTime    @default(now())
+  userAccount   UserAccount @relation(fields: [userAccountId], references: [id])
+}
+
+model Department {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  code          String   @unique
+  description   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  doctors       Doctor[]
+}
+
+model Specialty {
+  id            String   @id @default(uuid())
+  name          String   @unique
+  code          String   @unique
+  description   String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  doctors       Doctor[]
+}
+
+model Patient {
+  id                     String              @id @default(uuid())
+  userAccountId          String              @unique
+  patientId              String              @unique
+  firstName              String
+  lastName               String
+  dateOfBirth            DateTime
+  gender                 Gender
+  bloodGroup             String?
+  phone                  String
+  email                  String?
+  address                String
+  emergencyContactName   String
+  emergencyContactPhone  String
+  registeredById         String?
+  createdAt              DateTime            @default(now())
+  updatedAt              DateTime            @updatedAt
+  deletedAt              DateTime?
+  userAccount            UserAccount         @relation(fields: [userAccountId], references: [id])
+  appointments           Appointment[]
+  consultations          Consultation[]
+  medicalHistories       MedicalHistory[]
+  vitalSigns             VitalSign[]
+  prescriptions          Prescription[]
+  medicationOrders       MedicationOrder[]
+  paymentTransactions    PaymentTransaction[]
+  roomAllotments         RoomAllotment[]
+  consentRecords         ConsentRecord[]
+  reportMetrics          ReportMetric[]
+  scans                  Scan[]
+  testOrders             TestOrder[]
+  fileObjects            FileObject[]
+
+  @@index([lastName, firstName])
+}
+
+model Doctor {
+  id               String                 @id @default(uuid())
+  userAccountId    String                 @unique
+  employeeCode     String                 @unique
+  firstName        String
+  lastName         String
+  phone            String
+  email            String                 @unique
+  departmentId     String?
+  specialtyId      String?
+  licenseNumber    String
+  createdAt        DateTime               @default(now())
+  updatedAt        DateTime               @updatedAt
+  userAccount      UserAccount            @relation(fields: [userAccountId], references: [id])
+  department       Department?            @relation(fields: [departmentId], references: [id])
+  specialty        Specialty?             @relation(fields: [specialtyId], references: [id])
+  appointments     Appointment[]
+  consultations    Consultation[]
+  medicalHistories MedicalHistory[]
+  testOrders       TestOrder[]
+  prescriptions    Prescription[]
+  availability     DoctorAvailability[]
+}
+
+model Nurse {
+  id               String      @id @default(uuid())
+  userAccountId    String      @unique
+  employeeCode     String      @unique
+  firstName        String
+  lastName         String
+  phone            String
+  email            String      @unique
+  licenseNumber    String
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  userAccount      UserAccount @relation(fields: [userAccountId], references: [id])
+  vitalsRecorded   VitalSign[]
+  scansUploaded    Scan[]
+  labResults       LabResult[]
+}
+
+model Pharmacist {
+  id               String      @id @default(uuid())
+  userAccountId    String      @unique
+  employeeCode     String      @unique
+  firstName        String
+  lastName         String
+  phone            String
+  email            String      @unique
+  licenseNumber    String
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  userAccount      UserAccount @relation(fields: [userAccountId], references: [id])
+  medicationOrders MedicationOrder[]
+  stockMovements   MedicationStockMovement[]
+}
+
+model Receptionist {
+  id               String      @id @default(uuid())
+  userAccountId    String      @unique
+  employeeCode     String      @unique
+  firstName        String
+  lastName         String
+  phone            String
+  email            String      @unique
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  userAccount      UserAccount @relation(fields: [userAccountId], references: [id])
+  appointments     Appointment[]
+  roomAllotments   RoomAllotment[]
+}
+
+model Appointment {
+  id                    String                     @id @default(uuid())
+  patientId             String
+  doctorId              String
+  receptionistId        String?
+  scheduledAt           DateTime
+  appointmentType       AppointmentType
+  status                AppointmentStatus         @default(SCHEDULED)
+  reason                String
+  checkInAt             DateTime?
+  completedAt           DateTime?
+  createdAt             DateTime                   @default(now())
+  updatedAt             DateTime                   @updatedAt
+  deletedAt             DateTime?
+  patient               Patient                    @relation(fields: [patientId], references: [id])
+  doctor                Doctor                     @relation(fields: [doctorId], references: [id])
+  receptionist          Receptionist?              @relation(fields: [receptionistId], references: [id])
+  consultation          Consultation?
+  statusHistory         AppointmentStatusHistory[]
+
+  @@index([patientId, scheduledAt])
+  @@index([doctorId, scheduledAt])
+}
+
+model AppointmentStatusHistory {
+  id             String            @id @default(uuid())
+  appointmentId  String
+  previousStatus AppointmentStatus?
+  newStatus      AppointmentStatus
+  changedById    String?
+  reason         String?
+  createdAt      DateTime          @default(now())
+  appointment    Appointment        @relation(fields: [appointmentId], references: [id])
+
+  @@index([appointmentId, createdAt])
+}
+
+model Consultation {
+  id               String             @id @default(uuid())
+  appointmentId    String             @unique
+  patientId        String
+  doctorId         String
+  chiefComplaint   String
+  subjectiveNotes  String
+  objectiveNotes   String
+  assessment       String
+  plan             String
+  status           ConsultationStatus @default(OPEN)
+  followUpDate     DateTime?
+  createdAt        DateTime           @default(now())
+  updatedAt        DateTime           @updatedAt
+  appointment      Appointment        @relation(fields: [appointmentId], references: [id])
+  patient          Patient            @relation(fields: [patientId], references: [id])
+  doctor           Doctor             @relation(fields: [doctorId], references: [id])
+  prescriptions    Prescription[]
+  testOrders       TestOrder[]
+}
+
+model MedicalHistory {
+  id               String      @id @default(uuid())
+  patientId        String
+  doctorId         String
+  consultationId   String?
+  title            String
+  diagnosisCode    String?
+  summary          String
+  notes            String?
+  createdAt        DateTime    @default(now())
+  updatedAt        DateTime    @updatedAt
+  patient          Patient     @relation(fields: [patientId], references: [id])
+  doctor           Doctor      @relation(fields: [doctorId], references: [id])
+
+  @@index([patientId, createdAt])
+}
+
+model VitalSign {
+  id                      String      @id @default(uuid())
+  patientId               String
+  appointmentId           String?
+  nurseId                 String
+  temperatureC            Decimal     @db.Decimal(5, 2)
+  bloodPressureSystolic   Int
+  bloodPressureDiastolic  Int
+  heartRate               Int
+  respiratoryRate         Int?
+  weightKg                Decimal     @db.Decimal(5, 2)
+  heightCm                Decimal     @db.Decimal(5, 2)
+  spo2Percent             Decimal     @db.Decimal(5, 2)
+  notes                   String?
+  recordedAt              DateTime    @default(now())
+  createdAt               DateTime    @default(now())
+  patient                 Patient     @relation(fields: [patientId], references: [id])
+  nurse                   Nurse       @relation(fields: [nurseId], references: [id])
+
+  @@index([patientId, recordedAt])
+}
+
+model TestOrder {
+  id                 String           @id @default(uuid())
+  patientId          String
+  consultationId     String
+  orderedByDoctorId  String
+  type               TestOrderType
+  name               String
+  status             TestOrderStatus  @default(ORDERED)
+  instructions       String?
+  resultNotes        String?
+  orderedAt          DateTime         @default(now())
+  reviewedAt         DateTime?
+  createdAt          DateTime         @default(now())
+  updatedAt          DateTime         @updatedAt
+  patient            Patient          @relation(fields: [patientId], references: [id])
+  consultation       Consultation     @relation(fields: [consultationId], references: [id])
+  orderedByDoctor    Doctor           @relation(fields: [orderedByDoctorId], references: [id])
+  labResults         LabResult[]
+  scans              Scan[]
+
+  @@index([patientId, status])
+}
+
+model LabResult {
+  id                 String      @id @default(uuid())
+  testOrderId        String
+  uploadedByNurseId  String?
+  metricName         String
+  metricValue        Decimal?    @db.Decimal(10, 2)
+  metricUnit         String?
+  notes              String?
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  testOrder          TestOrder   @relation(fields: [testOrderId], references: [id])
+  uploadedByNurse    Nurse?      @relation(fields: [uploadedByNurseId], references: [id])
+
+  @@index([testOrderId, metricName])
+}
+
+model Scan {
+  id                 String      @id @default(uuid())
+  testOrderId        String
+  patientId          String
+  uploadedByNurseId  String?
+  fileObjectId       String?
+  scanType           String
+  modality           String?
+  notes              String?
+  uploadedAt         DateTime    @default(now())
+  createdAt          DateTime    @default(now())
+  updatedAt          DateTime    @updatedAt
+  testOrder          TestOrder   @relation(fields: [testOrderId], references: [id])
+  patient            Patient     @relation(fields: [patientId], references: [id])
+  uploadedByNurse    Nurse?      @relation(fields: [uploadedByNurseId], references: [id])
+  fileObject         FileObject? @relation(fields: [fileObjectId], references: [id])
+}
+
+model Prescription {
+  id                 String             @id @default(uuid())
+  consultationId     String
+  patientId          String
+  doctorId           String
+  status             PrescriptionStatus @default(ISSUED)
+  notes              String?
+  issuedAt           DateTime           @default(now())
+  updatedAt          DateTime           @updatedAt
+  consultation       Consultation       @relation(fields: [consultationId], references: [id])
+  patient            Patient            @relation(fields: [patientId], references: [id])
+  doctor             Doctor             @relation(fields: [doctorId], references: [id])
+  items              PrescriptionItem[]
+  medicationOrders   MedicationOrder[]
+
+  @@index([patientId, issuedAt])
+}
+
+model PrescriptionItem {
+  id               String       @id @default(uuid())
+  prescriptionId   String
+  medicationId     String
+  dosage           String
+  frequency        String
+  durationDays     Int
+  quantity         Int
+  instructions     String?
+  unitPriceSnapshot Decimal     @db.Decimal(10, 2)
+  createdAt        DateTime     @default(now())
+  prescription     Prescription @relation(fields: [prescriptionId], references: [id])
+  medication       Medication   @relation(fields: [medicationId], references: [id])
+}
+
+model Medication {
+  id                 String                    @id @default(uuid())
+  name               String
+  genericName        String?
+  sku                String                    @unique
+  dosageForm         DosageForm
+  strength           String
+  batchNumber        String?
+  unitPrice          Decimal                   @db.Decimal(10, 2)
+  stockQuantity      Int
+  reorderThreshold   Int                       @default(10)
+  isActive           Boolean                   @default(true)
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+  deletedAt          DateTime?
+  prescriptionItems  PrescriptionItem[]
+  stockMovements     MedicationStockMovement[]
+  medicationOrderItems MedicationOrderItem[]
+
+  @@index([name])
+}
+
+model MedicationOrder {
+  id                 String                @id @default(uuid())
+  patientId          String
+  prescriptionId     String
+  pharmacistId       String
+  status             MedicationOrderStatus @default(PENDING)
+  subtotalAmount     Decimal               @db.Decimal(10, 2)
+  taxAmount          Decimal               @db.Decimal(10, 2) @default(0)
+  totalAmount        Decimal               @db.Decimal(10, 2)
+  createdAt          DateTime              @default(now())
+  updatedAt          DateTime              @updatedAt
+  patient            Patient               @relation(fields: [patientId], references: [id])
+  prescription       Prescription          @relation(fields: [prescriptionId], references: [id])
+  pharmacist         Pharmacist            @relation(fields: [pharmacistId], references: [id])
+  items              MedicationOrderItem[]
+  payments           PaymentTransaction[]
+
+  @@index([patientId, status])
+}
+
+model MedicationOrderItem {
+  id                 String          @id @default(uuid())
+  medicationOrderId  String
+  medicationId       String
+  quantity           Int
+  unitPrice          Decimal         @db.Decimal(10, 2)
+  lineTotal          Decimal         @db.Decimal(10, 2)
+  medicationOrder    MedicationOrder @relation(fields: [medicationOrderId], references: [id])
+  medication         Medication      @relation(fields: [medicationId], references: [id])
+}
+
+model MedicationStockMovement {
+  id               String      @id @default(uuid())
+  medicationId     String
+  pharmacistId     String?
+  deltaQuantity    Int
+  reason           String
+  createdAt        DateTime    @default(now())
+  medication       Medication  @relation(fields: [medicationId], references: [id])
+  pharmacist       Pharmacist? @relation(fields: [pharmacistId], references: [id])
+}
+
+model RoomAllotment {
+  id                 String               @id @default(uuid())
+  patientId          String
+  receptionistId     String?
+  roomNumber         String
+  bedNumber          String?
+  wardName           String?
+  status             RoomAllotmentStatus  @default(ALLOTTED)
+  admittedAt         DateTime             @default(now())
+  dischargedAt       DateTime?
+  notes              String?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @updatedAt
+  patient            Patient              @relation(fields: [patientId], references: [id])
+  receptionist       Receptionist?        @relation(fields: [receptionistId], references: [id])
+
+  @@index([patientId, status])
+}
+
+model PaymentTransaction {
+  id                    String          @id @default(uuid())
+  patientId             String
+  medicationOrderId     String
+  provider              PaymentProvider
+  status                PaymentStatus   @default(PENDING)
+  currency              String          @default("INR")
+  amount                Decimal         @db.Decimal(10, 2)
+  providerOrderId       String?         @unique
+  providerPaymentId     String?
+  providerSignature     String?
+  receiptNumber         String?
+  metadata              Json?
+  capturedAt            DateTime?
+  createdAt             DateTime        @default(now())
+  updatedAt             DateTime        @updatedAt
+  patient               Patient         @relation(fields: [patientId], references: [id])
+  medicationOrder       MedicationOrder @relation(fields: [medicationOrderId], references: [id])
+
+  @@index([medicationOrderId, status])
+}
+
+model AuditLog {
+  id             String       @id @default(uuid())
+  actorUserId     String?
+  actorRole       Role?
+  action          AuditAction
+  entityName      String
+  entityId        String
+  requestId       String?
+  ipAddress       String?
+  oldValues       Json?
+  newValues       Json?
+  createdAt       DateTime    @default(now())
+  actorUser       UserAccount? @relation(fields: [actorUserId], references: [id])
+
+  @@index([entityName, entityId, createdAt])
+}
+
+model NotificationLog {
+  id             String             @id @default(uuid())
+  userAccountId  String?
+  channel        NotificationChannel
+  destination    String
+  subject        String?
+  body           String
+  status         NotificationStatus @default(QUEUED)
+  providerRef    String?
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+  userAccount    UserAccount?       @relation(fields: [userAccountId], references: [id])
+}
+
+model FileObject {
+  id                String      @id @default(uuid())
+  patientId         String?
+  fileType          FileType
+  storageKey        String      @unique
+  fileName          String
+  mimeType          String
+  sizeBytes         Int
+  checksumSha256    String?
+  uploadedByUserId  String?
+  createdAt         DateTime    @default(now())
+  updatedAt         DateTime    @updatedAt
+  patient           Patient?    @relation(fields: [patientId], references: [id])
+  scans             Scan[]
+
+  @@index([patientId, fileType])
+}
+
+model IdempotencyKey {
+  id             String   @id @default(uuid())
+  scope          String
+  key            String   @unique
+  responseHash   String?
+  createdAt      DateTime @default(now())
+  expiresAt      DateTime
+}
+
+model DoctorAvailability {
+  id          String   @id @default(uuid())
+  doctorId    String
+  startsAt    DateTime
+  endsAt      DateTime
+  slotMinutes Int      @default(15)
+  isActive    Boolean  @default(true)
+  doctor      Doctor   @relation(fields: [doctorId], references: [id])
+
+  @@index([doctorId, startsAt, endsAt])
+}
+
+model ConsentRecord {
+  id             String   @id @default(uuid())
+  patientId      String
+  consentType    String
+  granted        Boolean
+  grantedAt      DateTime @default(now())
+  revokedAt      DateTime?
+  notes          String?
+  patient        Patient  @relation(fields: [patientId], references: [id])
+}
+
+model ReportMetric {
+  id             String   @id @default(uuid())
+  patientId      String
+  sourceType     String
+  metricName     String
+  metricValue    Decimal  @db.Decimal(10, 2)
+  metricUnit     String?
+  recordedAt     DateTime
+  patient        Patient  @relation(fields: [patientId], references: [id])
+
+  @@index([patientId, metricName, recordedAt])
+}

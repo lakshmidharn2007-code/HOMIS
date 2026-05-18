@@ -1,0 +1,29 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "NodeNext",
+    "moduleResolution": "NodeNext",
+    "lib": ["ES2022", "DOM"],
+    "strict": true,
+    "noUncheckedIndexedAccess": true,
+    "exactOptionalPropertyTypes": false,
+    "esModuleInterop": true,
+    "allowSyntheticDefaultImports": true,
+    "forceConsistentCasingInFileNames": true,
+    "skipLibCheck": true,
+    "resolveJsonModule": true,
+    "baseUrl": ".",
+    "paths": {
+      "@hospital/auth": ["packages/auth/src/index.ts"],
+      "@hospital/config/*": ["packages/config/*"],
+      "@hospital/database": ["packages/database/src/index.ts"],
+      "@hospital/integrations": ["packages/integrations/src/index.ts"],
+      "@hospital/observability": ["packages/observability/src/index.ts"],
+      "@hospital/sdk": ["packages/sdk/src/index.ts"],
+      "@hospital/testing": ["packages/testing/src/index.ts"],
+      "@hospital/types": ["packages/types/src/index.ts"],
+      "@hospital/ui": ["packages/ui/src/index.ts"],
+      "@hospital/validation": ["packages/validation/src/index.ts"]
+    }
+  }
+}

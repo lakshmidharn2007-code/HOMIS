@@ -1,0 +1,43 @@
+openapi: 3.1.0
+info:
+  title: Hospital Multi-Portal API
+  version: 0.1.0
+servers:
+  - url: http://localhost:4000/api/v1
+paths:
+  /auth/login/staff:
+    post:
+      summary: Staff login
+      responses:
+        "200":
+          description: Authenticated
+  /patients:
+    get:
+      summary: List patients
+      responses:
+        "200":
+          description: Patient list
+    post:
+      summary: Register patient
+      responses:
+        "201":
+          description: Patient created
+  /appointments:
+    post:
+      summary: Schedule appointment
+      responses:
+        "201":
+          description: Appointment created
+  /payments/checkout/{orderId}:
+    post:
+      summary: Create hosted checkout session
+      parameters:
+        - in: path
+          name: orderId
+          required: true
+          schema:
+            type: string
+      responses:
+        "201":
+          description: Checkout session created
+
